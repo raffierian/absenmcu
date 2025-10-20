@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Daftar Hadir September 2025</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a'
+                        },
+                        accent: {
+                            500: '#059669',
+                            600: '#047857',
+                            700: '#065f46'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+        // Konfigurasi Firebase (Sudah terhubung ke project Anda)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDgZcQ73Bjt3lpXBTWE76hkB_zvIjwOLp4",
+            authDomain: "absen-41b22.firebaseapp.com",
+            projectId: "absen-41b22",
+            storageBucket: "absen-41b22.firebasestorage.app",
+            messagingSenderId: "299407880593",
+            appId: "1:299407880593:web:c5f8ae6ab8d4aeed4aaa30"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // Make Firebase available globally
+        window.db = db;
+        window.auth = auth;
+        window.firebase = {
+            collection, addDoc, getDocs, doc, updateDoc, deleteDoc, onSnapshot, query, where,
+            signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged
+        };
+    </script>
+
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
+        }
+        .glass-effect {
+            backdrop-filter: blur(10px) saturate(120%);
+            background-color: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .file-upload-area {
+            border: 2px dashed #d1d5db;
+            transition: all 0.3s ease;
+        }
+        .file-upload-area:hover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .file-upload-area.dragover {
+            border-color: #1d4ed8;
+            background-color: #dbeafe;
+        }
+    </style>
+</head>
+<body class="h-full gradient-bg font-sans antialiased">
+    <div class="min-h-full">
+        <!-- Header -->
+        <header class="glass-effect shadow-xl border-b border-white/20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-6">
+                    <div class="flex items-center space-x-4">
+                        <div class="bg-primary-800 p-3 rounded-xl shadow-lg">
+                            <i class="fas fa-calendar-check text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-bold text-gray-900">Daftar Hadir September 2025</h1>
+                            <p class="text-gray-600 mt-1 flex items-center">
+                                <i class="fas fa-building mr-2"></i>
+                                Sistem Absensi & Perhitungan Jasa Pelayanan
+                            </p>
+                        </div>
+                    </div>
+                    <div id="headerUserInfo" class="hidden items-center space-x-4">
+                        <div class="hidden md:flex items-center space-x-2 bg-white/50 px-4 py-2 rounded-lg">
+                            <i class="fas fa-user-circle text-primary-600"></i>
+                            <span id="currentUser" class="text-sm font-medium text-gray-700"></span>
+                        </div>
+                        <button id="logoutBtn" onclick="handleLogout()" class="bg-slate-600 hover:bg-slate-700 text-white px-4 py-2 rounded-lg transition-all duration-200 flex items-center space-x-2 shadow-lg hover:shadow-xl">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>Keluar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Firebase Connected Notice - Admin Only -->
+        <div id="firebaseNotice" class="hidden bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mx-4 mt-4 rounded">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-check-circle text-green-500"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm">
+                        <strong>✅ Firebase Terhubung!</strong> Aplikasi sudah terhubung ke project Firebase Anda (absen-41b22). 
+                        <a href="#" onclick="toggleFirebaseInstructions()" class="underline">Lihat langkah selanjutnya</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Firebase Setup Instructions - Admin Only -->
+        <div id="firebaseInstructions" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-6 mx-4 mt-4">
+            <h3 class="text-lg font-semibold text-blue-900 mb-6">🎉 Firebase Sudah Terhubung! Langkah Selanjutnya:</h3>
+            
+            <!-- Step 1 - DONE -->
+            <div class="mb-6 p-4 bg-green-50 rounded-lg border-l-4 border-green-500">
+                <h4 class="font-bold text-green-900 mb-3">✅ LANGKAH 1: Project Firebase - SELESAI</h4>
+                <p class="text-sm text-green-800">Project Firebase "absen-41b22" sudah dibuat dan terhubung!</p>
+            </div>
+
+            <!-- Step 2 - ACTIVE -->
+            <div class="mb-6 p-4 bg-yellow-50 rounded-lg border-l-4 border-yellow-500">
+                <h4 class="font-bold text-yellow-900 mb-3">🔐 LANGKAH 2: Setup Authentication (WAJIB)</h4>
+                <ol class="list-decimal list-inside space-y-2 text-sm text-gray-700">
+                    <li>Buka <a href="https://console.firebase.google.com/project/absen-41b22/authentication" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline font-semibold">Firebase Authentication Console</a></li>
+                    <li>Klik <strong>"Get started"</strong> (jika belum setup)</li>
+                    <li>Pilih tab <strong>"Sign-in method"</strong></li>
+                    <li>Klik <strong>"Email/Password"</strong></li>
+                    <li>Toggle <strong>"Enable"</strong> pada opsi pertama</li>
+                    <li>Klik <strong>"Save"</strong></li>
+                </ol>
+                <div class="mt-3 p-3 bg-red-100 rounded text-sm">
+                    <strong>⚠️ PENTING:</strong> Tanpa langkah ini, aplikasi tidak bisa login!
+                </div>
+            </div>
+
+            <!-- Step 3 - ACTIVE -->
+            <div class="mb-6 p-4 bg-yellow-50 rounded-lg border-l-4 border-yellow-500">
+                <h4 class="font-bold text-yellow-900 mb-3">🗄️ LANGKAH 3: Setup Firestore Database (WAJIB)</h4>
+                <ol class="list-decimal list-inside space-y-2 text-sm text-gray-700">
+                    <li>Buka <a href="https://console.firebase.google.com/project/absen-41b22/firestore" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline font-semibold">Firebase Firestore Console</a></li>
+                    <li>Klik <strong>"Create database"</strong></li>
+                    <li>Pilih <strong>"Start in test mode"</strong> (untuk development)</li>
+                    <li>Pilih lokasi server: <strong>asia-southeast1 (Singapore)</strong></li>
+                    <li>Klik <strong>"Done"</strong></li>
+                </ol>
+                <div class="mt-3 p-3 bg-red-100 rounded text-sm">
+                    <strong>⚠️ PENTING:</strong> Database diperlukan untuk menyimpan data pegawai dan kehadiran!
+                </div>
+            </div>
+
+            <!-- Step 6 -->
+            <div class="mb-6 p-4 bg-white rounded-lg border-l-4 border-indigo-500">
+                <h4 class="font-bold text-indigo-900 mb-3">🛡️ LANGKAH 6: Setup Firestore Security Rules</h4>
+                <ol class="list-decimal list-inside space-y-2 text-sm text-gray-700 mb-3">
+                    <li>Kembali ke <strong>"Firestore Database"</strong></li>
+                    <li>Klik tab <strong>"Rules"</strong></li>
+                    <li>Ganti rules dengan kode di bawah:</li>
+                </ol>
+                <div class="bg-gray-900 text-green-400 p-3 rounded text-xs overflow-x-auto">
+                    <pre><code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow authenticated users to read/write their own data
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // More specific rules (optional)
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    match /bidang/{document} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null; // Add admin check later
+    }
+    
+    match /pegawai/{document} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null; // Add admin check later
+    }
+    
+    match /kehadiran/{document} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}</code></pre>
+                </div>
+                <p class="text-xs text-gray-600 mt-2">Klik <strong>"Publish"</strong> setelah mengganti rules.</p>
+            </div>
+
+            <!-- Step 7 -->
+            <div class="mb-6 p-4 bg-white rounded-lg border-l-4 border-teal-500">
+                <h4 class="font-bold text-teal-900 mb-3">👤 LANGKAH 7: Buat User Admin Pertama</h4>
+                <ol class="list-decimal list-inside space-y-2 text-sm text-gray-700">
+                    <li>Kembali ke <strong>"Authentication"</strong></li>
+                    <li>Klik tab <strong>"Users"</strong></li>
+                    <li>Klik <strong>"Add user"</strong></li>
+                    <li>Email: <code class="bg-gray-100 px-2 py-1 rounded">admin@company.com</code></li>
+                    <li>Password: <code class="bg-gray-100 px-2 py-1 rounded">admin123456</code></li>
+                    <li>Klik <strong>"Add user"</strong></li>
+                </ol>
+            </div>
+
+            <!-- Step 8 -->
+            <div class="mb-6 p-4 bg-white rounded-lg border-l-4 border-pink-500">
+                <h4 class="font-bold text-pink-900 mb-3">📊 LANGKAH 8: Setup Data Awal di Firestore</h4>
+                <p class="text-sm text-gray-700 mb-3">Buat collections berikut di Firestore:</p>
+                
+                <div class="space-y-3">
+                    <div class="bg-gray-50 p-3 rounded">
+                        <strong class="text-sm">Collection: users</strong>
+                        <div class="text-xs text-gray-600 mt-1">
+                            Document ID: (auto) → Fields:<br>
+                            • email: "admin@company.com"<br>
+                            • role: "admin"<br>
+                            • createdAt: (timestamp)
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 p-3 rounded">
+                        <strong class="text-sm">Collection: bidang</strong>
+                        <div class="text-xs text-gray-600 mt-1">
+                            Document ID: (auto) → Fields:<br>
+                            • nama: "IT"<br>
+                            • createdAt: (timestamp)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Testing -->
+            <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+                <h4 class="font-bold text-green-900 mb-3">✅ LANGKAH 9: Testing</h4>
+                <ol class="list-decimal list-inside space-y-1 text-sm text-green-800">
+                    <li>Refresh halaman aplikasi</li>
+                    <li>Login dengan: admin@company.com / admin123456</li>
+                    <li>Coba tambah bidang dan pegawai baru</li>
+                    <li>Cek di Firebase Console apakah data tersimpan</li>
+                </ol>
+            </div>
+
+            <!-- Troubleshooting -->
+            <div class="mt-6 p-4 bg-red-50 rounded-lg border border-red-200">
+                <h4 class="font-bold text-red-900 mb-3">🚨 Troubleshooting</h4>
+                <div class="space-y-2 text-sm text-red-800">
+                    <div><strong>Error "Firebase not defined":</strong> Pastikan config Firebase sudah benar</div>
+                    <div><strong>Error "Permission denied":</strong> Cek Firestore Rules sudah di-publish</div>
+                    <div><strong>Login gagal:</strong> Pastikan user sudah dibuat di Authentication</div>
+                    <div><strong>Data tidak tersimpan:</strong> Cek Network tab di browser untuk error</div>
+                </div>
+            </div>
+
+            <!-- Contact -->
+            <div class="mt-4 text-center">
+                <button onclick="toggleFirebaseInstructions()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">
+                    Tutup Panduan
+                </button>
+            </div>
+        </div>
+
+        <!-- Login Form -->
+        <div id="loginForm" class="max-w-md mx-auto mt-20">
+            <div class="glass-effect rounded-2xl shadow-2xl p-8 card-hover">
+                <div class="text-center mb-8">
+                    <div class="bg-primary-800 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                        <i class="fas fa-lock text-white text-2xl"></i>
+                    </div>
+                    <h2 class="text-3xl font-bold text-gray-900 mb-2">Selamat Datang</h2>
+                    <p class="text-gray-600">Masuk ke sistem absensi</p>
+                </div>
+                
+                <form onsubmit="handleLogin(event)" class="space-y-6">
+                    <div>
+                        <label for="email" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-envelope mr-2 text-primary-600"></i>Email
+                        </label>
+                        <input type="email" id="email" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/80">
+                    </div>
+                    
+                    <div>
+                        <label for="password" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-key mr-2 text-primary-600"></i>Password
+                        </label>
+                        <input type="password" id="password" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/80">
+                    </div>
+                    
+                    <div>
+                        <label for="role" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-user-tag mr-2 text-primary-600"></i>Role
+                        </label>
+                        <select id="role" required 
+                                class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/80">
+                            <option value="">Pilih Role</option>
+                            <option value="admin">👑 Admin</option>
+                            <option value="user">👤 User Bidang</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" id="loginBtn" 
+                            class="w-full bg-primary-800 hover:bg-primary-900 text-white py-3 px-4 rounded-xl transition-all duration-200 font-semibold shadow-lg hover:shadow-xl flex items-center justify-center space-x-2">
+                        <span class="loading hidden"></span>
+                        <i class="fas fa-sign-in-alt"></i>
+                        <span class="btn-text">Masuk</span>
+                    </button>
+                </form>
+                
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <p class="text-sm font-semibold text-gray-700 mb-3 text-center">
+                        <i class="fas fa-flask mr-2 text-amber-500"></i>Demo Mode
+                    </p>
+                    <div class="flex space-x-3">
+                        <button onclick="demoLogin('admin')" 
+                                class="flex-1 bg-slate-500 hover:bg-slate-600 text-white py-2 px-4 rounded-lg transition-all duration-200 text-sm font-medium flex items-center justify-center space-x-1">
+                            <i class="fas fa-crown"></i>
+                            <span>Admin</span>
+                        </button>
+                        <button onclick="demoLogin('user')" 
+                                class="flex-1 bg-slate-600 hover:bg-slate-700 text-white py-2 px-4 rounded-lg transition-all duration-200 text-sm font-medium flex items-center justify-center space-x-1">
+                            <i class="fas fa-user"></i>
+                            <span>User</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main id="mainContent" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Admin Panel -->
+            <div id="adminPanel" class="hidden">
+                <!-- Import Excel Section -->
+                <div class="mb-8">
+                    <div class="glass-effect rounded-2xl shadow-xl p-6 card-hover">
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center space-x-3">
+                                <div class="bg-accent-600 p-3 rounded-xl">
+                                    <i class="fas fa-file-excel text-white text-xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-bold text-gray-900">Import Data Excel</h3>
+                                    <p class="text-gray-600 text-sm">Upload file Excel untuk menambah bidang dan pegawai sekaligus</p>
+                                </div>
+                            </div>
+                            <button onclick="downloadTemplate()" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg transition-all duration-200 flex items-center space-x-2 shadow-lg">
+                                <i class="fas fa-download"></i>
+                                <span>Template</span>
+                            </button>
+                        </div>
+                        
+                        <div class="file-upload-area rounded-xl p-8 text-center" 
+                             ondrop="handleFileDrop(event)" 
+                             ondragover="handleDragOver(event)" 
+                             ondragleave="handleDragLeave(event)">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                            <p class="text-lg font-semibold text-gray-700 mb-2">Drag & Drop file Excel di sini</p>
+                            <p class="text-sm text-gray-500 mb-4">atau klik untuk memilih file</p>
+                            <input type="file" id="excelFile" accept=".xlsx,.xls" class="hidden" onchange="handleFileSelect(event)">
+                            <button onclick="document.getElementById('excelFile').click()" 
+                                    class="bg-primary-700 hover:bg-primary-800 text-white px-6 py-2 rounded-lg transition-all duration-200 inline-flex items-center space-x-2">
+                                <i class="fas fa-folder-open"></i>
+                                <span>Pilih File</span>
+                            </button>
+                        </div>
+                        
+                        <div id="importProgress" class="hidden mt-4">
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="loading"></div>
+                                    <span class="text-blue-800 font-medium">Mengimpor data...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <!-- Kelola Bidang -->
+                    <div class="glass-effect rounded-2xl shadow-xl p-6 card-hover">
+                        <div class="flex items-center space-x-3 mb-6">
+                            <div class="bg-primary-700 p-3 rounded-xl">
+                                <i class="fas fa-sitemap text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">Kelola Bidang</h3>
+                                <p class="text-gray-600 text-sm">Tambah dan kelola bidang kerja</p>
+                            </div>
+                        </div>
+                        
+                        <form onsubmit="addBidang(event)" class="mb-6">
+                            <div class="flex gap-3">
+                                <input type="text" id="newBidang" placeholder="Nama Bidang Baru" required 
+                                       class="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200">
+                                <button type="submit" class="bg-primary-700 hover:bg-primary-800 text-white px-6 py-3 rounded-xl transition-all duration-200 flex items-center space-x-2 shadow-lg">
+                                    <span class="loading hidden"></span>
+                                    <i class="fas fa-plus"></i>
+                                    <span class="btn-text">Tambah</span>
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div id="bidangList" class="space-y-3 max-h-64 overflow-y-auto"></div>
+                    </div>
+
+                    <!-- Kelola Pegawai -->
+                    <div class="glass-effect rounded-2xl shadow-xl p-6 card-hover">
+                        <div class="flex items-center space-x-3 mb-6">
+                            <div class="bg-primary-600 p-3 rounded-xl">
+                                <i class="fas fa-users text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">Kelola Pegawai</h3>
+                                <p class="text-gray-600 text-sm">Tambah dan kelola data pegawai</p>
+                            </div>
+                        </div>
+                        
+                        <form onsubmit="addPegawai(event)" class="mb-6 space-y-4">
+                            <div class="grid grid-cols-2 gap-3">
+                                <input type="text" id="newPegawaiNama" placeholder="Nama Pegawai" required 
+                                       class="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200">
+                                <select id="newPegawaiBidang" required 
+                                        class="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200">
+                                    <option value="">Pilih Bidang</option>
+                                </select>
+                            </div>
+                            <input type="email" id="newPegawaiEmail" placeholder="Email Pegawai" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200">
+                            <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white px-4 py-3 rounded-xl transition-all duration-200 flex items-center justify-center space-x-2 shadow-lg">
+                                <span class="loading hidden"></span>
+                                <i class="fas fa-user-plus"></i>
+                                <span class="btn-text">Tambah Pegawai</span>
+                            </button>
+                        </form>
+                        
+                        <div id="pegawaiList" class="space-y-3 max-h-64 overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Laporan Admin -->
+                <div class="glass-effect rounded-2xl shadow-xl p-6 mb-8 card-hover">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 space-y-4 sm:space-y-0">
+                        <div class="flex items-center space-x-3">
+                            <div class="bg-accent-600 p-3 rounded-xl">
+                                <i class="fas fa-chart-bar text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">Laporan Kehadiran & Jasa Pelayanan</h3>
+                                <p class="text-gray-600 text-sm">Ringkasan kehadiran dan perhitungan jasa pelayanan</p>
+                            </div>
+                        </div>
+                        <button onclick="downloadExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl transition-all duration-200 flex items-center space-x-2 shadow-lg hover:shadow-xl">
+                            <i class="fas fa-file-excel"></i>
+                            <span>Download Excel</span>
+                        </button>
+                    </div>
+                    <div id="laporanAdmin" class="overflow-x-auto"></div>
+                </div>
+            </div>
+
+            <!-- User Panel -->
+            <div id="userPanel" class="hidden">
+                <div class="glass-effect rounded-2xl shadow-xl p-6 mb-8 card-hover">
+                    <div class="flex items-center space-x-3 mb-6">
+                        <div class="bg-blue-500 p-3 rounded-xl">
+                            <i class="fas fa-clipboard-check text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">Input Kehadiran</h3>
+                            <p class="text-gray-600 text-sm">Catat kehadiran pegawai di bidang Anda</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label for="userBidang" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-building mr-2 text-blue-500"></i>Bidang Anda
+                        </label>
+                        <input type="text" id="userBidang" readonly 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-gray-50 text-gray-700 font-medium">
+                    </div>
+                    
+                    <div id="kehadiranForm">
+                        <div class="bg-blue-50 rounded-xl p-6 mb-6">
+                            <h4 class="font-bold text-blue-900 mb-4 flex items-center">
+                                <i class="fas fa-calendar-alt mr-2"></i>
+                                Tanggal Jaga September 2025
+                            </h4>
+                            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                                <label class="flex flex-col items-center p-3 bg-white rounded-lg hover:bg-blue-100 transition-colors cursor-pointer">
+                                    <input type="checkbox" value="11" class="tanggal-checkbox mb-2 w-4 h-4 text-blue-600">
+                                    <span class="text-sm font-medium">11 Sep</span>
+                                </label>
+                                <label class="flex flex-col items-center p-3 bg-white rounded-lg hover:bg-blue-100 transition-colors cursor-pointer">
+                                    <input type="checkbox" value="12" class="tanggal-checkbox mb-2 w-4 h-4 text-blue-600">
+                                    <span class="text-sm font-medium">12 Sep</span>
+                                </label>
+                                <label class="flex flex-col items-center p-3 bg-white rounded-lg hover:bg-blue-100 transition-colors cursor-pointer">
+                                    <input type="checkbox" value="15" class="tanggal-checkbox mb-2 w-4 h-4 text-blue-600">
+                                    <span class="text-sm font-medium">15 Sep</span>
+                                </label>
+                                <label class="flex flex-col items-center p-3 bg-white rounded-lg hover:bg-blue-100 transition-colors cursor-pointer">
+                                    <input type="checkbox" value="16" class="tanggal-checkbox mb-2 w-4 h-4 text-blue-600">
+                                    <span class="text-sm font-medium">16 Sep</span>
+                                </label>
+                                <label class="flex flex-col items-center p-3 bg-white rounded-lg hover:bg-blue-100 transition-colors cursor-pointer">
+                                    <input type="checkbox" value="17" class="tanggal-checkbox mb-2 w-4 h-4 text-blue-600">
+                                    <span class="text-sm font-medium">17 Sep</span>
+                                </label>
+                                <label class="flex flex-col items-center p-3 bg-white rounded-lg hover:bg-blue-100 transition-colors cursor-pointer">
+                                    <input type="checkbox" value="18" class="tanggal-checkbox mb-2 w-4 h-4 text-blue-600">
+                                    <span class="text-sm font-medium">18 Sep</span>
+                                </label>
+                                <label class="flex flex-col items-center p-3 bg-white rounded-lg hover:bg-blue-100 transition-colors cursor-pointer">
+                                    <input type="checkbox" value="19" class="tanggal-checkbox mb-2 w-4 h-4 text-blue-600">
+                                    <span class="text-sm font-medium">19 Sep</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div id="pegawaiKehadiran" class="space-y-4 mb-6"></div>
+                        
+                        <button onclick="saveKehadiran()" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-4 rounded-xl transition-all duration-200 flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl font-semibold">
+                            <span class="loading hidden"></span>
+                            <i class="fas fa-save"></i>
+                            <span class="btn-text">Simpan Kehadiran</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Laporan User -->
+                <div class="glass-effect rounded-2xl shadow-xl p-6 card-hover">
+                    <div class="flex items-center space-x-3 mb-6">
+                        <div class="bg-teal-500 p-3 rounded-xl">
+                            <i class="fas fa-chart-line text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">Laporan Bidang</h3>
+                            <p class="text-gray-600 text-sm">Ringkasan kehadiran pegawai di bidang Anda</p>
+                        </div>
+                    </div>
+                    <div id="laporanUser" class="overflow-x-auto"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Global Variables
+        let currentUser = null;
+        let bidangList = [];
+        let pegawaiList = [];
+        let kehadiranData = {};
+        let userBidang = null;
+        const tanggalJaga = ['11', '12', '15', '16', '17', '18', '19'];
+        let isFirebaseConnected = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            checkFirebaseConnection();
+            setupAuthListener();
+        });
+
+        function checkFirebaseConnection() {
+            try {
+                if (window.db && window.auth) {
+                    isFirebaseConnected = true;
+                    loadDataFromFirebase();
+                } else {
+                    console.log('Firebase not connected, using demo mode');
+                    loadDemoData();
+                }
+            } catch (error) {
+                console.log('Firebase error, using demo mode:', error);
+                loadDemoData();
+            }
+        }
+
+        function setupAuthListener() {
+            if (isFirebaseConnected) {
+                window.firebase.onAuthStateChanged(window.auth, (user) => {
+                    if (user) {
+                        // User is signed in
+                        loadUserData(user);
+                    } else {
+                        // User is signed out
+                        showLoginForm();
+                    }
+                });
+            }
+        }
+
+        function toggleFirebaseInstructions() {
+            const instructions = document.getElementById('firebaseInstructions');
+            instructions.classList.toggle('hidden');
+        }
+
+        // Demo Mode Functions
+        function loadDemoData() {
+            bidangList = ['IT', 'Keuangan', 'SDM', 'Operasional'];
+            pegawaiList = [
+                {id: '1', nama: 'Ahmad Rizki', bidang: 'IT', email: 'ahmad@company.com'},
+                {id: '2', nama: 'Siti Nurhaliza', bidang: 'IT', email: 'siti@company.com'},
+                {id: '3', nama: 'Budi Santoso', bidang: 'Keuangan', email: 'budi@company.com'},
+                {id: '4', nama: 'Maya Sari', bidang: 'SDM', email: 'maya@company.com'},
+                {id: '5', nama: 'Dedi Kurniawan', bidang: 'Operasional', email: 'dedi@company.com'}
+            ];
+        }
+
+        function demoLogin(role) {
+            if (role === 'admin') {
+                currentUser = {email: 'admin@company.com', role: 'admin', uid: 'demo-admin'};
+                showMainContent('admin');
+            } else {
+                currentUser = {email: 'siti@company.com', role: 'user', uid: 'demo-user', bidang: 'IT'};
+                userBidang = 'IT';
+                showMainContent('user');
+            }
+        }
+
+        // Firebase Functions
+        async function loadDataFromFirebase() {
+            try {
+                // Load bidang
+                const bidangSnapshot = await window.firebase.getDocs(window.firebase.collection(window.db, 'bidang'));
+                bidangList = bidangSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+
+                // Load pegawai
+                const pegawaiSnapshot = await window.firebase.getDocs(window.firebase.collection(window.db, 'pegawai'));
+                pegawaiList = pegawaiSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+
+                // Load kehadiran
+                const kehadiranSnapshot = await window.firebase.getDocs(window.firebase.collection(window.db, 'kehadiran'));
+                kehadiranData = {};
+                kehadiranSnapshot.docs.forEach(doc => {
+                    kehadiranData[doc.data().pegawaiId] = doc.data().tanggalHadir || [];
+                });
+
+            } catch (error) {
+                console.error('Error loading data from Firebase:', error);
+                showNotification('Error loading data: ' + error.message, 'error');
+            }
+        }
+
+        async function saveBidangToFirebase(nama) {
+            try {
+                const docRef = await window.firebase.addDoc(window.firebase.collection(window.db, 'bidang'), {
+                    nama: nama,
+                    createdAt: new Date()
+                });
+                return docRef.id;
+            } catch (error) {
+                console.error('Error saving bidang:', error);
+                throw error;
+            }
+        }
+
+        async function savePegawaiToFirebase(pegawai) {
+            try {
+                const docRef = await window.firebase.addDoc(window.firebase.collection(window.db, 'pegawai'), {
+                    ...pegawai,
+                    createdAt: new Date()
+                });
+                return docRef.id;
+            } catch (error) {
+                console.error('Error saving pegawai:', error);
+                throw error;
+            }
+        }
+
+        async function saveKehadiranToFirebase(pegawaiId, tanggalHadir) {
+            try {
+                const kehadiranRef = window.firebase.collection(window.db, 'kehadiran');
+                const q = window.firebase.query(kehadiranRef, window.firebase.where('pegawaiId', '==', pegawaiId));
+                const querySnapshot = await window.firebase.getDocs(q);
+
+                if (querySnapshot.empty) {
+                    // Create new record
+                    await window.firebase.addDoc(kehadiranRef, {
+                        pegawaiId: pegawaiId,
+                        tanggalHadir: tanggalHadir,
+                        updatedAt: new Date()
+                    });
+                } else {
+                    // Update existing record
+                    const docId = querySnapshot.docs[0].id;
+                    await window.firebase.updateDoc(window.firebase.doc(window.db, 'kehadiran', docId), {
+                        tanggalHadir: tanggalHadir,
+                        updatedAt: new Date()
+                    });
+                }
+            } catch (error) {
+                console.error('Error saving kehadiran:', error);
+                throw error;
+            }
+        }
+
+        // Authentication Functions
+        async function handleLogin(event) {
+            event.preventDefault();
+            console.log('Login form submitted');
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+
+            console.log('Login attempt:', {email, role, isFirebaseConnected});
+            setLoading('loginBtn', true);
+
+            try {
+                if (isFirebaseConnected) {
+                    console.log('Attempting Firebase login...');
+                    const userCredential = await window.firebase.signInWithEmailAndPassword(window.auth, email, password);
+                    const user = userCredential.user;
+                    console.log('Firebase login successful:', user.email);
+                    
+                    // Get user role from Firestore
+                    const userDoc = await window.firebase.getDocs(
+                        window.firebase.query(
+                            window.firebase.collection(window.db, 'users'), 
+                            window.firebase.where('email', '==', email)
+                        )
+                    );
+                    
+                    if (!userDoc.empty) {
+                        const userData = userDoc.docs[0].data();
+                        console.log('User data found:', userData);
+                        currentUser = {
+                            uid: user.uid,
+                            email: email,
+                            role: userData.role,
+                            bidang: userData.bidang
+                        };
+                        
+                        if (userData.role === 'user') {
+                            userBidang = userData.bidang;
+                        }
+                        
+                        showMainContent(userData.role);
+                        showNotification('Login berhasil!', 'success');
+                    } else {
+                        console.log('User data not found in Firestore');
+                        // Try to create user data if admin
+                        if (email === 'admin@company.com') {
+                            await window.firebase.addDoc(window.firebase.collection(window.db, 'users'), {
+                                email: email,
+                                role: 'admin',
+                                createdAt: new Date()
+                            });
+                            currentUser = {uid: user.uid, email: email, role: 'admin'};
+                            showMainContent('admin');
+                            showNotification('Login berhasil! User admin dibuat.', 'success');
+                        } else {
+                            throw new Error('User data not found. Contact admin.');
+                        }
+                    }
+                } else {
+                    console.log('Using demo mode');
+                    // Demo mode fallback
+                    demoLogin(role);
+                    showNotification('Login demo berhasil!', 'success');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showNotification('Login gagal: ' + error.message, 'error');
+            } finally {
+                setLoading('loginBtn', false);
+            }
+        }
+
+        async function handleLogout() {
+            const logoutBtn = document.getElementById('logoutBtn');
+            try {
+                // Show loading state
+                if (logoutBtn) {
+                    logoutBtn.disabled = true;
+                    logoutBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Keluar...</span>';
+                }
+
+                if (isFirebaseConnected && window.auth.currentUser) {
+                    await window.firebase.signOut(window.auth);
+                }
+                
+                // Clear user data
+                currentUser = null;
+                userBidang = null;
+                
+                // Reset form
+                document.getElementById('email').value = '';
+                document.getElementById('password').value = '';
+                document.getElementById('role').value = '';
+                
+                // Show login form
+                showLoginForm();
+                
+                showNotification('Berhasil keluar dari sistem', 'success');
+            } catch (error) {
+                console.error('Logout error:', error);
+                showNotification('Error saat keluar: ' + error.message, 'error');
+            } finally {
+                // Reset button state
+                if (logoutBtn) {
+                    logoutBtn.disabled = false;
+                    logoutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i><span>Keluar</span>';
+                }
+            }
+        }
+
+        // Keep the old function name for compatibility
+        async function logout() {
+            await handleLogout();
+        }
+
+        function showLoginForm() {
+            document.getElementById('loginForm').classList.remove('hidden');
+            document.getElementById('mainContent').classList.add('hidden');
+            document.getElementById('adminPanel').classList.add('hidden');
+            document.getElementById('userPanel').classList.add('hidden');
+            document.getElementById('headerUserInfo').classList.add('hidden');
+        }
+
+        function showMainContent(role) {
+            document.getElementById('currentUser').textContent = `${role.toUpperCase()}: ${currentUser.email}`;
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('mainContent').classList.remove('hidden');
+            document.getElementById('headerUserInfo').classList.remove('hidden');
+            document.getElementById('headerUserInfo').classList.add('flex');
+            
+            // Show Firebase info only for admin
+            if (role === 'admin') {
+                document.getElementById('firebaseNotice').classList.remove('hidden');
+                showAdminPanel();
+            } else {
+                document.getElementById('firebaseNotice').classList.add('hidden');
+                document.getElementById('firebaseInstructions').classList.add('hidden');
+                showUserPanel();
+            }
+        }
+
+        // Admin Functions
+        function showAdminPanel() {
+            document.getElementById('adminPanel').classList.remove('hidden');
+            document.getElementById('userPanel').classList.add('hidden');
+            renderBidangList();
+            renderPegawaiList();
+            updateBidangOptions();
+            renderLaporanAdmin();
+        }
+
+        async function addBidang(event) {
+            event.preventDefault();
+            const newBidang = document.getElementById('newBidang').value.trim();
+            
+            if (newBidang && !bidangList.some(b => b.nama === newBidang)) {
+                setLoading(event.target.querySelector('button'), true);
+                
+                try {
+                    if (isFirebaseConnected) {
+                        const id = await saveBidangToFirebase(newBidang);
+                        bidangList.push({id, nama: newBidang});
+                    } else {
+                        bidangList.push({id: Date.now().toString(), nama: newBidang});
+                    }
+                    
+                    document.getElementById('newBidang').value = '';
+                    renderBidangList();
+                    updateBidangOptions();
+                    showNotification('Bidang berhasil ditambahkan', 'success');
+                } catch (error) {
+                    showNotification('Error menambah bidang: ' + error.message, 'error');
+                } finally {
+                    setLoading(event.target.querySelector('button'), false);
+                }
+            }
+        }
+
+        async function addPegawai(event) {
+            event.preventDefault();
+            const nama = document.getElementById('newPegawaiNama').value.trim();
+            const bidang = document.getElementById('newPegawaiBidang').value;
+            const email = document.getElementById('newPegawaiEmail').value.trim();
+            
+            if (nama && bidang && email) {
+                setLoading(event.target.querySelector('button'), true);
+                
+                try {
+                    const pegawaiData = {nama, bidang, email, role: 'user'};
+                    
+                    if (isFirebaseConnected) {
+                        const id = await savePegawaiToFirebase(pegawaiData);
+                        pegawaiList.push({id, ...pegawaiData});
+                        
+                        // Create user account
+                        await window.firebase.createUserWithEmailAndPassword(window.auth, email, 'defaultpassword123');
+                        
+                        // Save user data
+                        await window.firebase.addDoc(window.firebase.collection(window.db, 'users'), {
+                            email: email,
+                            role: 'user',
+                            bidang: bidang,
+                            createdAt: new Date()
+                        });
+                    } else {
+                        pegawaiList.push({id: Date.now().toString(), ...pegawaiData});
+                    }
+                    
+                    document.getElementById('newPegawaiNama').value = '';
+                    document.getElementById('newPegawaiBidang').value = '';
+                    document.getElementById('newPegawaiEmail').value = '';
+                    renderPegawaiList();
+                    showNotification('Pegawai berhasil ditambahkan', 'success');
+                } catch (error) {
+                    showNotification('Error menambah pegawai: ' + error.message, 'error');
+                } finally {
+                    setLoading(event.target.querySelector('button'), false);
+                }
+            }
+        }
+
+        function renderBidangList() {
+            const container = document.getElementById('bidangList');
+            if (bidangList.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-folder-open text-3xl mb-2"></i>
+                        <p>Belum ada bidang</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = bidangList.map(bidang => `
+                <div class="flex justify-between items-center p-4 bg-white/80 rounded-xl border border-gray-200 hover:shadow-md transition-all duration-200">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-purple-100 p-2 rounded-lg">
+                            <i class="fas fa-sitemap text-purple-600"></i>
+                        </div>
+                        <span class="font-semibold text-gray-900">${bidang.nama}</span>
+                    </div>
+                    <button onclick="deleteBidang('${bidang.id}')" class="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderPegawaiList() {
+            const container = document.getElementById('pegawaiList');
+            if (pegawaiList.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-users text-3xl mb-2"></i>
+                        <p>Belum ada pegawai</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = pegawaiList.map(pegawai => `
+                <div class="flex justify-between items-center p-4 bg-white/80 rounded-xl border border-gray-200 hover:shadow-md transition-all duration-200">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-indigo-100 p-2 rounded-lg">
+                            <i class="fas fa-user text-indigo-600"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-gray-900">${pegawai.nama}</div>
+                            <div class="text-sm text-gray-600 flex items-center">
+                                <i class="fas fa-building mr-1"></i>
+                                ${pegawai.bidang}
+                            </div>
+                            <div class="text-xs text-gray-500 flex items-center">
+                                <i class="fas fa-envelope mr-1"></i>
+                                ${pegawai.email}
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="deletePegawai('${pegawai.id}')" class="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function updateBidangOptions() {
+            const select = document.getElementById('newPegawaiBidang');
+            if (select) {
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">Pilih Bidang</option>' + 
+                    bidangList.map(bidang => `<option value="${bidang.nama}">${bidang.nama}</option>`).join('');
+                select.value = currentValue;
+            }
+        }
+
+        // User Functions
+        function showUserPanel() {
+            document.getElementById('userPanel').classList.remove('hidden');
+            document.getElementById('adminPanel').classList.add('hidden');
+            
+            if (userBidang) {
+                document.getElementById('userBidang').value = userBidang;
+                renderPegawaiKehadiran(userBidang);
+                renderLaporanUser(userBidang);
+            }
+        }
+
+        function renderPegawaiKehadiran(bidang) {
+            const pegawaiBidang = pegawaiList.filter(p => p.bidang === bidang);
+            const container = document.getElementById('pegawaiKehadiran');
+            
+            if (pegawaiBidang.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-user-friends text-3xl mb-2"></i>
+                        <p>Belum ada pegawai di bidang ini</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = pegawaiBidang.map(pegawai => `
+                <div class="bg-white/80 border border-gray-200 rounded-xl p-6 hover:shadow-md transition-all duration-200">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="bg-blue-100 p-2 rounded-lg">
+                            <i class="fas fa-user text-blue-600"></i>
+                        </div>
+                        <h5 class="font-bold text-gray-900 text-lg">${pegawai.nama}</h5>
+                    </div>
+                    <div class="grid grid-cols-7 gap-3">
+                        ${tanggalJaga.map(tanggal => `
+                            <label class="flex flex-col items-center p-3 bg-gray-50 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer">
+                                <input type="checkbox" 
+                                       id="kehadiran_${pegawai.id}_${tanggal}"
+                                       ${isHadir(pegawai.id, tanggal) ? 'checked' : ''}
+                                       class="mb-2 w-4 h-4 text-blue-600">
+                                <span class="text-sm font-medium">${tanggal}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function isHadir(pegawaiId, tanggal) {
+            return kehadiranData[pegawaiId] && kehadiranData[pegawaiId].includes(tanggal);
+        }
+
+        async function saveKehadiran() {
+            const saveBtn = event.target;
+            setLoading(saveBtn, true);
+            
+            try {
+                const pegawaiBidang = pegawaiList.filter(p => p.bidang === userBidang);
+                
+                for (const pegawai of pegawaiBidang) {
+                    const tanggalHadir = [];
+                    tanggalJaga.forEach(tanggal => {
+                        const checkbox = document.getElementById(`kehadiran_${pegawai.id}_${tanggal}`);
+                        if (checkbox && checkbox.checked) {
+                            tanggalHadir.push(tanggal);
+                        }
+                    });
+                    
+                    kehadiranData[pegawai.id] = tanggalHadir;
+                    
+                    if (isFirebaseConnected) {
+                        await saveKehadiranToFirebase(pegawai.id, tanggalHadir);
+                    }
+                }
+                
+                renderLaporanUser(userBidang);
+                showNotification('Data kehadiran berhasil disimpan!', 'success');
+            } catch (error) {
+                showNotification('Error menyimpan kehadiran: ' + error.message, 'error');
+            } finally {
+                setLoading(saveBtn, false);
+            }
+        }
+
+        // Reporting Functions
+        function renderLaporanAdmin() {
+            const container = document.getElementById('laporanAdmin');
+            const totalHariJaga = tanggalJaga.length;
+            
+            if (pegawaiList.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-gray-500">
+                        <i class="fas fa-chart-bar text-4xl mb-4"></i>
+                        <p class="text-lg font-medium">Belum ada data pegawai</p>
+                        <p class="text-sm">Tambahkan pegawai terlebih dahulu untuk melihat laporan</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                <div class="bg-white/80 rounded-xl overflow-hidden shadow-sm">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gradient-to-r from-emerald-500 to-teal-600">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">
+                                    <i class="fas fa-user mr-2"></i>Nama
+                                </th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">
+                                    <i class="fas fa-building mr-2"></i>Bidang
+                                </th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">
+                                    <i class="fas fa-calendar-check mr-2"></i>Hari Jaga
+                                </th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">
+                                    <i class="fas fa-percentage mr-2"></i>Persentase
+                                </th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">
+                                    <i class="fas fa-money-bill-wave mr-2"></i>Jasa Pelayanan
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-100">
+            `;
+            
+            pegawaiList.forEach((pegawai, index) => {
+                const hariJaga = kehadiranData[pegawai.id] ? kehadiranData[pegawai.id].length : 0;
+                const persentase = ((hariJaga / totalHariJaga) * 100).toFixed(1);
+                const jasaPelayanan = calculateJasaPelayanan(hariJaga, totalHariJaga);
+                const bgClass = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+                
+                html += `
+                    <tr class="${bgClass} hover:bg-emerald-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="bg-emerald-100 p-2 rounded-lg mr-3">
+                                    <i class="fas fa-user text-emerald-600"></i>
+                                </div>
+                                <span class="text-sm font-semibold text-gray-900">${pegawai.nama}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                ${pegawai.bidang}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="flex-1 bg-gray-200 rounded-full h-2 mr-3">
+                                    <div class="bg-emerald-500 h-2 rounded-full" style="width: ${persentase}%"></div>
+                                </div>
+                                <span class="text-sm font-medium text-gray-900">${hariJaga}/${totalHariJaga}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="text-sm font-bold ${persentase >= 80 ? 'text-green-600' : persentase >= 60 ? 'text-yellow-600' : 'text-red-600'}">${persentase}%</span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="text-sm font-bold text-emerald-600">Rp ${jasaPelayanan.toLocaleString('id-ID')}</span>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        function renderLaporanUser(bidang) {
+            const container = document.getElementById('laporanUser');
+            const pegawaiBidang = pegawaiList.filter(p => p.bidang === bidang);
+            const totalHariJaga = tanggalJaga.length;
+            
+            if (pegawaiBidang.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-gray-500">
+                        <i class="fas fa-user-friends text-4xl mb-4"></i>
+                        <p class="text-lg font-medium">Belum ada pegawai di bidang ini</p>
+                        <p class="text-sm">Hubungi admin untuk menambahkan pegawai</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                <div class="mb-6">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="bg-teal-100 p-2 rounded-lg">
+                            <i class="fas fa-building text-teal-600"></i>
+                        </div>
+                        <h4 class="text-xl font-bold text-gray-900">Bidang: ${bidang}</h4>
+                    </div>
+                </div>
+                
+                <div class="bg-white/80 rounded-xl overflow-hidden shadow-sm">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gradient-to-r from-teal-500 to-cyan-600">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">
+                                    <i class="fas fa-user mr-2"></i>Nama Pegawai
+                                </th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">
+                                    <i class="fas fa-calendar-check mr-2"></i>Kehadiran
+                                </th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">
+                                    <i class="fas fa-percentage mr-2"></i>Persentase
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-100">
+            `;
+            
+            pegawaiBidang.forEach((pegawai, index) => {
+                const hariJaga = kehadiranData[pegawai.id] ? kehadiranData[pegawai.id].length : 0;
+                const persentase = ((hariJaga / totalHariJaga) * 100).toFixed(1);
+                const bgClass = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+                
+                html += `
+                    <tr class="${bgClass} hover:bg-teal-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="bg-teal-100 p-2 rounded-lg mr-3">
+                                    <i class="fas fa-user text-teal-600"></i>
+                                </div>
+                                <span class="text-sm font-semibold text-gray-900">${pegawai.nama}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="flex-1 bg-gray-200 rounded-full h-2 mr-3">
+                                    <div class="bg-teal-500 h-2 rounded-full" style="width: ${persentase}%"></div>
+                                </div>
+                                <span class="text-sm font-medium text-gray-900">${hariJaga}/${totalHariJaga}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="text-sm font-bold ${persentase >= 80 ? 'text-green-600' : persentase >= 60 ? 'text-yellow-600' : 'text-red-600'}">${persentase}%</span>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        function calculateJasaPelayanan(hariJaga, totalHariJaga) {
+            const baseAmount = 1000000; // 1 juta sebagai contoh
+            return Math.round((hariJaga / totalHariJaga) * baseAmount);
+        }
+
+        // Excel Import Functions
+        function downloadTemplate() {
+            const templateData = [
+                ['Template Import Data Pegawai'],
+                ['Instruksi: Isi data sesuai format di bawah ini'],
+                [],
+                ['Nama', 'Bidang', 'Email'],
+                ['Ahmad Rizki', 'IT', 'ahmad@company.com'],
+                ['Siti Nurhaliza', 'IT', 'siti@company.com'],
+                ['Budi Santoso', 'Keuangan', 'budi@company.com'],
+                ['Maya Sari', 'SDM', 'maya@company.com'],
+                [],
+                ['Catatan:'],
+                ['- Nama: Nama lengkap pegawai'],
+                ['- Bidang: Nama bidang kerja (akan dibuat otomatis jika belum ada)'],
+                ['- Email: Email unik untuk login pegawai'],
+                ['- Password default: defaultpassword123 (bisa diubah nanti)']
+            ];
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(templateData);
+            
+            // Style the header
+            ws['!cols'] = [{wch: 20}, {wch: 15}, {wch: 25}];
+            
+            XLSX.utils.book_append_sheet(wb, ws, 'Template');
+            XLSX.writeFile(wb, 'Template_Import_Pegawai.xlsx');
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('dragover');
+        }
+
+        function handleFileDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('dragover');
+            
+            const files = event.dataTransfer.files;
+            if (files.length > 0) {
+                processExcelFile(files[0]);
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                processExcelFile(file);
+            }
+        }
+
+        async function processExcelFile(file) {
+            if (!file.name.match(/\.(xlsx|xls)$/)) {
+                showNotification('File harus berformat Excel (.xlsx atau .xls)', 'error');
+                return;
+            }
+
+            document.getElementById('importProgress').classList.remove('hidden');
+            
+            try {
+                const data = await readExcelFile(file);
+                await importDataFromExcel(data);
+                showNotification('Data berhasil diimpor!', 'success');
+                
+                // Refresh displays
+                renderBidangList();
+                renderPegawaiList();
+                updateBidangOptions();
+                renderLaporanAdmin();
+                
+            } catch (error) {
+                console.error('Import error:', error);
+                showNotification('Error mengimpor data: ' + error.message, 'error');
+            } finally {
+                document.getElementById('importProgress').classList.add('hidden');
+                document.getElementById('excelFile').value = '';
+            }
+        }
+
+        function readExcelFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array'});
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet, {header: 1});
+                        resolve(jsonData);
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function importDataFromExcel(data) {
+            // Find header row (should contain 'Nama', 'Bidang', 'Email')
+            let headerRowIndex = -1;
+            for (let i = 0; i < data.length; i++) {
+                const row = data[i];
+                if (row && row.length >= 3 && 
+                    row.some(cell => cell && cell.toString().toLowerCase().includes('nama')) &&
+                    row.some(cell => cell && cell.toString().toLowerCase().includes('bidang')) &&
+                    row.some(cell => cell && cell.toString().toLowerCase().includes('email'))) {
+                    headerRowIndex = i;
+                    break;
+                }
+            }
+
+            if (headerRowIndex === -1) {
+                throw new Error('Header tidak ditemukan. Pastikan ada kolom Nama, Bidang, dan Email');
+            }
+
+            const headers = data[headerRowIndex];
+            const namaIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('nama'));
+            const bidangIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('bidang'));
+            const emailIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('email'));
+
+            if (namaIndex === -1 || bidangIndex === -1 || emailIndex === -1) {
+                throw new Error('Kolom Nama, Bidang, atau Email tidak ditemukan');
+            }
+
+            const newBidangs = new Set();
+            const newPegawais = [];
+
+            // Process data rows
+            for (let i = headerRowIndex + 1; i < data.length; i++) {
+                const row = data[i];
+                if (!row || row.length < 3) continue;
+
+                const nama = row[namaIndex]?.toString().trim();
+                const bidang = row[bidangIndex]?.toString().trim();
+                const email = row[emailIndex]?.toString().trim();
+
+                if (nama && bidang && email) {
+                    newBidangs.add(bidang);
+                    newPegawais.push({nama, bidang, email});
+                }
+            }
+
+            // Add new bidangs
+            for (const bidangNama of newBidangs) {
+                if (!bidangList.some(b => b.nama === bidangNama)) {
+                    try {
+                        if (isFirebaseConnected) {
+                            const id = await saveBidangToFirebase(bidangNama);
+                            bidangList.push({id, nama: bidangNama});
+                        } else {
+                            bidangList.push({id: Date.now().toString() + Math.random(), nama: bidangNama});
+                        }
+                    } catch (error) {
+                        console.error('Error adding bidang:', bidangNama, error);
+                    }
+                }
+            }
+
+            // Add new pegawais
+            for (const pegawaiData of newPegawais) {
+                if (!pegawaiList.some(p => p.email === pegawaiData.email)) {
+                    try {
+                        if (isFirebaseConnected) {
+                            const id = await savePegawaiToFirebase(pegawaiData);
+                            pegawaiList.push({id, ...pegawaiData});
+                            
+                            // Create user account
+                            try {
+                                await window.firebase.createUserWithEmailAndPassword(window.auth, pegawaiData.email, 'defaultpassword123');
+                                
+                                // Save user data
+                                await window.firebase.addDoc(window.firebase.collection(window.db, 'users'), {
+                                    email: pegawaiData.email,
+                                    role: 'user',
+                                    bidang: pegawaiData.bidang,
+                                    createdAt: new Date()
+                                });
+                            } catch (authError) {
+                                console.log('User might already exist:', pegawaiData.email);
+                            }
+                        } else {
+                            pegawaiList.push({id: Date.now().toString() + Math.random(), ...pegawaiData});
+                        }
+                    } catch (error) {
+                        console.error('Error adding pegawai:', pegawaiData.nama, error);
+                    }
+                }
+            }
+
+            console.log(`Imported ${newBidangs.size} bidangs and ${newPegawais.length} pegawais`);
+        }
+
+        // Excel Export Function
+        function downloadExcel() {
+            const totalHariJaga = tanggalJaga.length;
+            const data = [];
+            
+            // Header
+            data.push(['Laporan Kehadiran & Jasa Pelayanan September 2025']);
+            data.push(['Tanggal Export:', new Date().toLocaleDateString('id-ID')]);
+            data.push([]);
+            data.push(['Nama', 'Bidang', 'Hari Jaga', 'Total Hari', 'Persentase (%)', 'Jasa Pelayanan (Rp)']);
+            
+            // Data pegawai
+            pegawaiList.forEach(pegawai => {
+                const hariJaga = kehadiranData[pegawai.id] ? kehadiranData[pegawai.id].length : 0;
+                const persentase = ((hariJaga / totalHariJaga) * 100).toFixed(1);
+                const jasaPelayanan = calculateJasaPelayanan(hariJaga, totalHariJaga);
+                
+                data.push([
+                    pegawai.nama,
+                    pegawai.bidang,
+                    hariJaga,
+                    totalHariJaga,
+                    parseFloat(persentase),
+                    jasaPelayanan
+                ]);
+            });
+            
+            // Detail kehadiran per tanggal
+            data.push([]);
+            data.push(['Detail Kehadiran per Tanggal']);
+            const headerDetail = ['Nama', 'Bidang'];
+            tanggalJaga.forEach(tanggal => headerDetail.push(`${tanggal} Sep`));
+            data.push(headerDetail);
+            
+            pegawaiList.forEach(pegawai => {
+                const row = [pegawai.nama, pegawai.bidang];
+                tanggalJaga.forEach(tanggal => {
+                    row.push(isHadir(pegawai.id, tanggal) ? 'Hadir' : 'Tidak');
+                });
+                data.push(row);
+            });
+            
+            // Create workbook and worksheet
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, 'Laporan Kehadiran');
+            
+            // Save file
+            XLSX.writeFile(wb, `Laporan_Kehadiran_September_2025_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        // Utility Functions
+        function setLoading(buttonId, isLoading) {
+            const button = typeof buttonId === 'string' ? document.getElementById(buttonId) : buttonId;
+            if (!button) return;
+            
+            const loadingSpinner = button.querySelector('.loading');
+            const buttonText = button.querySelector('.btn-text');
+            
+            if (isLoading) {
+                if (loadingSpinner) loadingSpinner.classList.remove('hidden');
+                if (buttonText) {
+                    buttonText.textContent = 'Loading...';
+                } else {
+                    button.textContent = 'Loading...';
+                }
+                button.disabled = true;
+            } else {
+                if (loadingSpinner) loadingSpinner.classList.add('hidden');
+                if (buttonText) {
+                    buttonText.textContent = buttonText.getAttribute('data-original') || 'Login';
+                } else {
+                    button.textContent = 'Login';
+                }
+                button.disabled = false;
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-500 text-white' :
+                type === 'error' ? 'bg-red-500 text-white' :
+                'bg-blue-500 text-white'
+            }`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99150aa42767ce4d',t:'MTc2MDkyNjg4NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
